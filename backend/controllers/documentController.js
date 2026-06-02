@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const mongoose = require('mongoose');
 const UserDocument = require('../models/UserDocument');
 const { processOCR } = require('../utils/ocrProcessor');
 const { parseDocumentText } = require('../utils/parser');
@@ -76,6 +77,13 @@ const saveVerifiedDocument = async (req, res) => {
   try {
     const { imageUrl, documentType, extractedData, verifiedData, extractionStatus } = req.body;
 
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(503).json({
+        success: false,
+        error: 'Database is offline. Unable to save verified document.'
+      });
+    }
+
     if (!imageUrl || !documentType || !verifiedData) {
       return res.status(400).json({
         success: false,
@@ -114,6 +122,15 @@ const saveVerifiedDocument = async (req, res) => {
  */
 const getDocuments = async (req, res) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(200).json({
+        success: true,
+        data: [],
+        dbConnected: false,
+        message: 'Database is offline. Showing empty records.'
+      });
+    }
+
     const documents = await UserDocument.find().sort({ createdAt: -1 }).limit(20);
     return res.status(200).json({
       success: true,
